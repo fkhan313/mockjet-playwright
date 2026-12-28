@@ -11,15 +11,11 @@ test('verify multiple user sessions', async ({ getPageAs }) => {
   await goldPage.goto('/');
   await guestPage.goto('/');
 
-  await expect(regularPage.getByTestId('auth-menu-trigger'))
-    .toContainText('Alex Rivera');
+  await expect(regularPage.getByTestId('auth-menu-trigger')).toContainText('Alex Rivera');
 
-  await expect(silverPage.getByTestId('auth-menu-trigger'))
-    .toContainText('Morgan Lee');
+  await expect(silverPage.getByTestId('auth-menu-trigger')).toContainText('Morgan Lee');
 
-  await expect(goldPage.getByTestId('auth-menu-trigger'))
-    .toContainText('John Carter');
+  await expect(goldPage.getByTestId('auth-menu-trigger')).toContainText('John Carter');
 
-  await expect(guestPage.getByTestId('sign-in-link'))
-    .toBeVisible();
+  await expect(guestPage.getByTestId('sign-in-link')).toBeVisible();
 });
