@@ -1,5 +1,3 @@
-//import { expect } from '@playwright/test';
-//import { test } from '../../fixtures/pages.fixture';
 import { test, expect } from '../../fixtures';
 
 test.describe('Flight Search', () => {
