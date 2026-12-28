@@ -39,9 +39,7 @@ jobs:
       - name: Run Playwright tests
         run: >
           npx playwright test
-          --project=regular-user
-          --project=silver-user
-          --project=gold-user
+          --project=chromium
 
         env:
           BASE_URL: ${{ vars.BASE_URL }}

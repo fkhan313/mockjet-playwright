@@ -49,34 +49,16 @@ export default defineConfig({
     },
 
     {
-      name: 'regular-user',
+      name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
-        storageState: authFiles.regular,
+        //storageState: authFiles.regular,
       },
-      dependencies: ['regular-auth'],
-      grepInvert: /@silver|@gold/,
+      dependencies: ['regular-auth', 'silver-auth', 'gold-auth'],
+      
     },
 
-    {
-      name: 'silver-user',
-      use: {
-        ...devices['Desktop Chrome'],
-        storageState: authFiles.silver,
-      },
-      dependencies: ['silver-auth'],
-      grep: /@silver/,
-    },
-
-    {
-      name: 'gold-user',
-      use: {
-        ...devices['Desktop Chrome'],
-        storageState: authFiles.gold,
-      },
-      dependencies: ['gold-auth'],
-      grep: /@gold/,
-    },
+ 
 
     //==========================
 
