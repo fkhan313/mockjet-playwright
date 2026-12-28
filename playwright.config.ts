@@ -1,7 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
 import path from 'path';
-import { authFiles } from './config/auth.config';
 
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
@@ -49,33 +48,11 @@ export default defineConfig({
     },
 
     {
-      name: 'regular-user',
+      name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
-        storageState: authFiles.regular,
       },
-      dependencies: ['regular-auth'],
-      grepInvert: /@silver|@gold/,
-    },
-
-    {
-      name: 'silver-user',
-      use: {
-        ...devices['Desktop Chrome'],
-        storageState: authFiles.silver,
-      },
-      dependencies: ['silver-auth'],
-      grep: /@silver/,
-    },
-
-    {
-      name: 'gold-user',
-      use: {
-        ...devices['Desktop Chrome'],
-        storageState: authFiles.gold,
-      },
-      dependencies: ['gold-auth'],
-      grep: /@gold/,
+      dependencies: ['regular-auth', 'silver-auth', 'gold-auth'],
     },
 
     //==========================

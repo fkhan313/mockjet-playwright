@@ -1,13 +1,7 @@
-import { expect } from '@playwright/test';
-import { test } from '../../fixtures/pages.fixture';
+import { test, expect } from '../../fixtures';
 import { ValidationMessages, AccountMessages } from '../../test-data/messages';
 
-test.use({
-  storageState: {
-    cookies: [],
-    origins: [],
-  },
-});
+test.use({ userRole: 'guest' });
 
 test.describe('Login', () => {
   test.beforeEach(async ({ loginPage }) => {

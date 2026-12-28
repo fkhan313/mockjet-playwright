@@ -10,7 +10,7 @@ setup('authenticate gold user', async ({ page }) => {
   await loginPage.login(process.env.GOLD_USER_EMAIL!, process.env.GOLD_USER_PASSWORD!);
 
   await expect(page).not.toHaveURL(/login/);
-
+  await expect(page.getByTestId('auth-menu-trigger')).toContainText('John Carter');
   await page.context().storageState({
     path: authFiles.gold,
   });
