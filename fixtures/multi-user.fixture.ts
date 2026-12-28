@@ -13,10 +13,7 @@ export const test = base.extend<MultiUserFixtures>({
     const getPageAs = async (role: UserRole): Promise<Page> => {
       const context = await browser.newContext({
         baseURL,
-        storageState:
-          role === 'guest'
-            ? { cookies: [], origins: [] }
-            : authFiles[role],
+        storageState: role === 'guest' ? { cookies: [], origins: [] } : authFiles[role],
       });
 
       contexts.push(context);
