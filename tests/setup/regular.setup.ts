@@ -10,7 +10,7 @@ setup('authenticate regular user', async ({ page }) => {
   await loginPage.login(process.env.REGULAR_USER_EMAIL!, process.env.REGULAR_USER_PASSWORD!);
 
   await expect(page).not.toHaveURL(/login/);
-
+  await expect(page.getByTestId('auth-menu-trigger')).toContainText('Alex Rivera');
   await page.context().storageState({
     path: authFiles.regular,
   });

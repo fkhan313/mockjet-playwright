@@ -10,7 +10,7 @@ setup('authenticate silver user', async ({ page }) => {
   await loginPage.login(process.env.SILVER_USER_EMAIL!, process.env.SILVER_USER_PASSWORD!);
 
   await expect(page).not.toHaveURL(/login/);
-
+  await expect(page.getByTestId('auth-menu-trigger')).toContainText('Morgan Lee');
   await page.context().storageState({
     path: authFiles.silver,
   });

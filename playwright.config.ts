@@ -55,10 +55,7 @@ export default defineConfig({
         //storageState: authFiles.regular,
       },
       dependencies: ['regular-auth', 'silver-auth', 'gold-auth'],
-      
     },
-
- 
 
     //==========================
 

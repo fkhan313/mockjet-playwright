@@ -1,7 +1,7 @@
 import { test as base } from '@playwright/test';
 import { authFiles } from '../config/auth.config';
 
-type UserRole = 'guest' | 'regular' | 'silver' | 'gold';
+export type UserRole = 'guest' | keyof typeof authFiles;
 
 type TestOptions = {
   userRole: UserRole;
