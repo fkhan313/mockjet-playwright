@@ -1,0 +1,8 @@
+{
+  "*.ts": [
+    "secretlint --no-glob --no-gitignore",
+    "eslint --fix --no-warn-ignored",
+    "prettier --write"
+  ],
+  "!(*.ts)": ["secretlint --no-glob --no-gitignore", "prettier --write --ignore-unknown"]
+}

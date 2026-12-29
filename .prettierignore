@@ -5,3 +5,6 @@ blob-report
 coverage
 dist
 app
+playwright/.auth/
+auth/
+.husky/_/

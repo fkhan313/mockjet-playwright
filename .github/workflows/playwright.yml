@@ -25,9 +25,20 @@ jobs:
 
       - name: Install test dependencies
         run: npm ci
+        env:
+          HUSKY: '0'
 
       - name: Check formatting
         run: npm run format:check
+
+      - name: Check code quality
+        run: npm run lint
+
+      - name: Check Typescript
+        run: npm run typecheck
+
+      - name: Scan for secrets
+        run: npm run secrets:check
 
       - name: Install application dependencies
         working-directory: ./app
