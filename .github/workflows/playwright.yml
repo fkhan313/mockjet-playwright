@@ -34,7 +34,7 @@ jobs:
       - name: Check code quality
         run: npm run lint
 
-      - name: Check Typescript
+      - name: Check TypeScript
         run: npm run typecheck
 
       - name: Scan for secrets

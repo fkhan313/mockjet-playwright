@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Playwright automation framework for the MockJet flight booking application",
   "main": "index.js",
+  "engines": {
+    "node": ">=22.22.1"
+  },
   "scripts": {
     "test": "playwright test --project=chromium",
     "test:smoke": "playwright test --project=chromium --grep @smoke",
