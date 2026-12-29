@@ -2,6 +2,7 @@ import { test, expect } from '../../fixtures';
 
 test.describe('Flight Search', () => {
   test.use({ userRole: 'regular' });
+
   test('one way flight search', { tag: '@smoke' }, async ({ flightSearchPage }) => {
     await flightSearchPage.goToFlightSearchPage();
     await flightSearchPage.searchOneWayFlight('DFW', 'JFK');

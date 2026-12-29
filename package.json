@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Playwright automation framework for the MockJet flight booking application",
   "main": "index.js",
+  "engines": {
+    "node": ">=22.22.1"
+  },
   "scripts": {
     "test": "playwright test --project=chromium",
     "test:smoke": "playwright test --project=chromium --grep @smoke",
@@ -11,16 +14,33 @@
     "test:debug": "playwright test --project=chromium --debug",
     "report": "playwright show-report",
     "format": "prettier . --write",
-    "format:check": "prettier . --check"
+    "format:check": "prettier . --check",
+    "lint": "eslint \"**/*.ts\"",
+    "lint:fix": "eslint \"**/*.ts\" --fix",
+    "typecheck": "tsc --noEmit",
+    "secrets:check": "secretlint \"**/*\"",
+    "lint-staged": "lint-staged",
+    "prepare": "husky"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.63.0",
     "@types/node": "^22.20.2",
     "dotenv": "^17.4.2",
-    "prettier": "3.9.6"
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-playwright": "^2.12.3",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
+    "prettier": "3.9.6",
+    "secretlint": "^14.1.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.79.0"
   }
 }
