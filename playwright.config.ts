@@ -102,7 +102,9 @@ export default defineConfig({
   webServer: {
     command: 'npm run start',
     cwd: './app',
-    url: 'http://localhost:4000',
+    url: 'http://localhost:4000/api/health',
+    env: { PORT: '4000' },
+    timeout: 60_000,
     reuseExistingServer: !process.env.CI,
   },
 });

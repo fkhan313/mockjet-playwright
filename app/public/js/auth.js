@@ -21,7 +21,7 @@ async function renderAuthSlot() {
     slot.innerHTML = `
       <div class="auth-menu" data-testid="auth-menu">
         <button type="button" class="auth-menu-trigger" data-testid="auth-menu-trigger" aria-haspopup="true" aria-expanded="false">
-          <span>${user.name}</span>
+          <span data-user-name></span>
           <span class="auth-menu-chevron" aria-hidden="true">&#9662;</span>
         </button>
         <div class="auth-dropdown" data-testid="auth-dropdown" role="menu">
@@ -32,6 +32,7 @@ async function renderAuthSlot() {
       </div>
     `;
 
+    slot.querySelector("[data-user-name]").textContent = user.name;
     const menu = slot.querySelector('[data-testid="auth-menu"]');
     const trigger = slot.querySelector('[data-testid="auth-menu-trigger"]');
 
@@ -79,3 +80,4 @@ async function requireAuthOrRedirect() {
   }
   return user;
 }
+

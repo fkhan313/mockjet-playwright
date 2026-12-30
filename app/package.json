@@ -1,12 +1,19 @@
 {
-  "name": "mockjet-flight-demo",
-  "version": "1.0.0",
-  "description": "A mock flight search & booking site built as a Playwright automation practice target.",
-  "main": "server.js",
+  "name": "mockjet-app",
+  "version": "0.1.0",
+  "description": "Standalone MockJet flight booking application",
   "scripts": {
-    "start": "node server.js"
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "migrate": "node --env-file-if-exists=.env src/migrate.js",
+    "test": "node --test test/*.test.js"
   },
+  "type": "module",
   "dependencies": {
-    "express": "^4.19.2"
+    "express": "5.3.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.22.1"
   }
 }

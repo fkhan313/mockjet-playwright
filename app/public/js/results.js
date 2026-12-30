@@ -284,3 +284,4 @@ document.addEventListener("DOMContentLoaded", async () => {
   updateSelectionBar();
   await loadFlights();
 });
+

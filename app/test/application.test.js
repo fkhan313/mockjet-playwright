@@ -1,0 +1,91 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { createDatabase } from '../src/db.js';
+import { migrate } from '../src/migrate.js';
+import { createApp } from '../src/app.js';
+
+test('SQLite persistence, API compatibility and concurrent isolated bookings', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'mockjet-'));
+  const filename = join(directory, 'mockjet.sqlite');
+  let db = createDatabase(filename);
+  let server;
+  try {
+    await migrate(db);
+    await migrate(db);
+    assert.equal(db.query('SELECT count(*) AS count FROM users').rows[0].count, 10);
+    assert.equal(db.query('SELECT count(*) AS count FROM bookings').rows[0].count, 9);
+    const token = randomBytes(32).toString('hex');
+    server = createApp(db, { testApiEnabled: true, testApiToken: token, latency: false }).listen(0, '127.0.0.1');
+    await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
+    const url = 'http://127.0.0.1:' + server.address().port;
+    const api = async (path, {method='GET', body, cookie, testToken, run} = {}) => {
+      const headers = {};
+      if (body !== undefined) headers['Content-Type']='application/json';
+      if (cookie) headers.Cookie=cookie;
+      if (testToken) headers['X-MockJet-Test-Token']=testToken;
+      if (run) headers['X-MockJet-Test-Run']=run;
+      const response = await fetch(url+path, {method, headers, body:body===undefined?undefined:JSON.stringify(body)});
+      return {status:response.status, body:await response.json(), cookie:response.headers.get('set-cookie')?.split(';')[0]};
+    };
+    const login = (email,password) => api('/api/login',{method:'POST',body:{email,password}});
+    assert.equal((await api('/api/health')).status,200);
+    assert.equal((await login('locked@mockjet.dev','Test1234!')).status,423);
+    assert.equal((await login('test@mockjet.dev','incorrect')).status,401);
+    const demo = await login('test@mockjet.dev','Test1234!');
+    assert.equal(demo.status,200);
+    const secondDemo = await login('test@mockjet.dev','Test1234!');
+    assert.notEqual(demo.cookie, secondDemo.cookie);
+    assert.equal((await api('/api/logout',{method:'POST',cookie:demo.cookie})).status,200);
+    assert.equal((await api('/api/me',{cookie:demo.cookie})).status,401);
+    const profile = await api('/api/me',{cookie:secondDemo.cookie});
+    assert.equal(profile.body.name,'Alex Rivera');
+    assert.equal(profile.body.payment.last4,'1111');
+    assert.equal(profile.body.password_hash,undefined);
+    assert.equal((await api('/api/test/runs/blocked')).status,403);
+    const search = await api('/api/flights?from=DFW&to=JFK&date=2027-06-15&cabin=economy');
+    assert.equal(search.status,200);
+    const payload={outbound:search.body.flights[0],passengers:[{name:'QA Passenger',passport:'TEST123'}],contact:{email:'qa@example.test'},payment:{cardNumber:'4111111111111111'}};
+    const resources=await Promise.all(Array.from({length:8},async (_,i)=>{
+      const run='parallel-'+i;
+      const user=await api('/api/test/runs/'+run+'/users',{method:'POST',testToken:token,body:{tier:'silver'}});
+      assert.equal(user.status,201);
+      const auth=await login(user.body.email,user.body.password);
+      assert.equal(auth.status,200);
+      const booking=await api('/api/book',{method:'POST',cookie:auth.cookie,body:payload});
+      assert.equal(booking.status,200);
+      return {run,cookie:auth.cookie,code:booking.body.confirmationCode};
+    }));
+    assert.equal(new Set(resources.map(r=>r.code)).size,8);
+    await Promise.all(resources.map(async resource=>{
+      const bookings=await api('/api/bookings',{cookie:resource.cookie});
+      assert.equal(bookings.body.bookings.length,1);
+      assert.equal(bookings.body.bookings[0].confirmationCode,resource.code);
+    }));
+    const target=resources[0];
+    assert.equal((await api('/api/bookings/'+target.code+'/cancel',{method:'POST',cookie:resources[1].cookie})).status,404);
+    const race=await Promise.all(Array.from({length:2},()=>api('/api/bookings/'+target.code+'/cancel',{method:'POST',cookie:target.cookie})));
+    assert.deepEqual(race.map(r=>r.status).sort(),[200,409]);
+    const guest=await api('/api/book',{method:'POST',testToken:token,run:target.run,body:payload});
+    assert.equal(guest.status,200);
+    const cleaned=await api('/api/test/runs/'+target.run,{method:'DELETE',testToken:token});
+    assert.deepEqual(cleaned.body,{runId:target.run,deletedUsers:1,deletedBookings:2});
+    assert.equal((await api('/api/me',{cookie:target.cookie})).status,401);
+    assert.equal((await api('/api/bookings',{cookie:resources[1].cookie})).body.bookings.length,1);
+    assert.equal((await api('/api/test/runs/'+target.run,{method:'DELETE',testToken:token})).body.deletedUsers,0);
+    await new Promise(resolve=>server.close(resolve));
+    server=undefined;
+    db.close();
+    db=createDatabase(filename);
+    await migrate(db);
+    assert.equal(db.query('SELECT count(*) AS count FROM users').rows[0].count,17);
+    assert.equal(db.query('SELECT count(*) AS count FROM bookings').rows[0].count,16);
+  } finally {
+    if(server) await new Promise(resolve=>server.close(resolve));
+    db.close();
+    rmSync(directory,{recursive:true,force:true});
+  }
+});
