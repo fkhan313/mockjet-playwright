@@ -245,3 +245,4 @@ function initDatePicker(container, { minDateISO, maxDateISO, label, testId, onSe
     close,
   };
 }
+

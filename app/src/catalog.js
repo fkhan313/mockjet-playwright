@@ -1,21 +1,22 @@
-const express = require("express");
-const path = require("path");
-const crypto = require("crypto");
-const airports = require("./data/airports.json");
+const airports=[
+  { "code": "JFK", "city": "New York",     "name": "John F. Kennedy Intl" },
+  { "code": "LAX", "city": "Los Angeles",   "name": "Los Angeles Intl" },
+  { "code": "ORD", "city": "Chicago",       "name": "O'Hare Intl" },
+  { "code": "DFW", "city": "Dallas",        "name": "Dallas/Fort Worth Intl" },
+  { "code": "DTW", "city": "Detroit",       "name": "Detroit Metro Wayne County" },
+  { "code": "SEA", "city": "Seattle",       "name": "Seattle-Tacoma Intl" },
+  { "code": "MIA", "city": "Miami",         "name": "Miami Intl" },
+  { "code": "DEN", "city": "Denver",        "name": "Denver Intl" },
+  { "code": "SFO", "city": "San Francisco", "name": "San Francisco Intl" },
+  { "code": "BOS", "city": "Boston",        "name": "Logan Intl" },
+  { "code": "ATL", "city": "Atlanta",       "name": "Hartsfield-Jackson Atlanta Intl" },
+  { "code": "LHR", "city": "London",        "name": "Heathrow Airport" },
+  { "code": "NRT", "city": "Tokyo",         "name": "Narita Intl" },
+  { "code": "SYD", "city": "Sydney",        "name": "Sydney Kingsford Smith" }
+]
 
-const app = express();
-app.use(express.json());
-app.use(express.static(path.join(__dirname, "public")));
-
-// ============================================================
-// Auth (cookie-based sessions, deliberately hand-rolled so the
-// whole auth story is visible in one file for a demo/portfolio site)
-// ============================================================
-const SESSION_COOKIE = "mockjet_session";
-const SESSION_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
-const sessions = new Map(); // token -> { email, name, expiresAt }
-const bookingsByEmail = new Map(); // email -> array of booking objects
-
+;
+const bookingsByEmail=new Map();
 const USERS = [
   {
     email: "test@mockjet.dev",
@@ -89,6 +90,7 @@ function randomConfirmationCode() {
   }
   return code;
 }
+
 
 function seedBookings() {
   const seedFlight = (overrides) => ({
@@ -361,128 +363,8 @@ function seedBookings() {
   ]);
 }
 seedBookings();
+for(const [email,list] of bookingsByEmail) list.forEach((b,i)=>b.confirmationCode="S"+email[0].toUpperCase()+String(i+1).padStart(4,"0"));
 
-function parseCookies(req) {
-  const header = req.headers.cookie;
-  const cookies = {};
-  if (!header) return cookies;
-  header.split(";").forEach((pair) => {
-    const idx = pair.indexOf("=");
-    if (idx === -1) return;
-    const key = pair.slice(0, idx).trim();
-    const val = decodeURIComponent(pair.slice(idx + 1).trim());
-    cookies[key] = val;
-  });
-  return cookies;
-}
-
-function getSession(req) {
-  const token = parseCookies(req)[SESSION_COOKIE];
-  if (!token) return null;
-  const session = sessions.get(token);
-  if (!session) return null;
-  if (session.expiresAt < Date.now()) {
-    sessions.delete(token);
-    return null;
-  }
-  return session;
-}
-
-function requireSessionOr401(req, res) {
-  const session = getSession(req);
-  if (!session) {
-    res.status(401).json({ error: "Please sign in to view this." });
-    return null;
-  }
-  return session;
-}
-
-app.post("/api/login", (req, res) => {
-  const { email, password } = req.body || {};
-  const delay = 500 + Math.random() * 300;
-
-  setTimeout(() => {
-    const user = USERS.find(
-      (u) => u.email.toLowerCase() === String(email || "").toLowerCase(),
-    );
-    if (!user || user.password !== password) {
-      return res.status(401).json({ error: "Incorrect email or password." });
-    }
-    if (user.status === "locked") {
-      return res.status(423).json({
-        error: "This account is locked. Contact support to regain access.",
-      });
-    }
-
-    const token = crypto.randomBytes(24).toString("hex");
-    sessions.set(token, {
-      email: user.email,
-      name: user.name,
-      expiresAt: Date.now() + SESSION_TTL_MS,
-    });
-
-    res.setHeader(
-      "Set-Cookie",
-      `${SESSION_COOKIE}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${SESSION_TTL_MS / 1000}`,
-    );
-    res.json({ email: user.email, name: user.name });
-  }, delay);
-});
-
-app.post("/api/logout", (req, res) => {
-  const token = parseCookies(req)[SESSION_COOKIE];
-  if (token) sessions.delete(token);
-  res.setHeader(
-    "Set-Cookie",
-    `${SESSION_COOKIE}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`,
-  );
-  res.json({ ok: true });
-});
-
-app.get("/api/me", (req, res) => {
-  const session = getSession(req);
-  if (!session) return res.status(401).json({ error: "Not signed in." });
-  const user = findUserByEmail(session.email);
-  if (!user) return res.status(401).json({ error: "Not signed in." });
-  res.json({
-    email: user.email,
-    name: user.name,
-    phone: user.phone,
-    dob: user.dob,
-    passport: user.passport,
-    tier: user.tier,
-    payment: user.payment,
-  });
-});
-
-app.patch("/api/me", (req, res) => {
-  const session = requireSessionOr401(req, res);
-  if (!session) return;
-  const user = findUserByEmail(session.email);
-  if (!user) return res.status(401).json({ error: "Not signed in." });
-
-  const { name, phone, dob, passport, payment } = req.body || {};
-  if (name !== undefined && !String(name).trim()) {
-    return res.status(400).json({ error: "Full name cannot be empty." });
-  }
-
-  if (name !== undefined) user.name = String(name).trim();
-  if (phone !== undefined) user.phone = String(phone).trim();
-  if (dob !== undefined) user.dob = String(dob).trim();
-  if (passport !== undefined) user.passport = String(passport).trim();
-  if (payment !== undefined) user.payment = payment;
-
-  // Keep the session's cached name in sync so the header greeting updates immediately.
-  session.name = user.name;
-
-  res.json({
-    email: user.email,
-    name: user.name,
-    phone: user.phone,
-    dob: user.dob,
-    passport: user.passport,
-  });
-});
 
 const AIRLINES = [
   { code: "SB", name: "SkyBridge Air" },
@@ -557,181 +439,6 @@ function generateFlights(from, to, date, cabin) {
   return flights;
 }
 
-app.get("/api/airports", (req, res) => {
-  const q = (req.query.q || "").toLowerCase().trim();
-  const delay = 250 + Math.random() * 200;
-  setTimeout(() => {
-    if (!q) return res.json([]);
-    const matches = airports
-      .filter(
-        (a) =>
-          a.code.toLowerCase().includes(q) ||
-          a.city.toLowerCase().includes(q) ||
-          a.name.toLowerCase().includes(q),
-      )
-      .slice(0, 8);
-    res.json(matches);
-  }, delay);
-});
 
-app.get("/api/flights", (req, res) => {
-  const { from, to, date, cabin, simulateError, slow } = req.query;
-  const delay = slow ? 3000 : 700 + Math.random() * 500;
 
-  setTimeout(() => {
-    if (simulateError) {
-      return res.status(500).json({
-        error: "Search service is temporarily unavailable. Please try again.",
-      });
-    }
-    if (!from || !to || !date) {
-      return res
-        .status(400)
-        .json({ error: "from, to, and date are required." });
-    }
-    if (from === to) {
-      return res
-        .status(400)
-        .json({ error: "Origin and destination cannot be the same airport." });
-    }
-    const flights = generateFlights(from, to, date, cabin);
-    res.json({ flights, from, to, date });
-  }, delay);
-});
-
-app.post("/api/book", (req, res) => {
-  const {
-    outbound,
-    returnFlight,
-    passengers,
-    contact,
-    payment,
-    specialRequests,
-  } = req.body || {};
-  const delay = 900 + Math.random() * 600;
-  const session = getSession(req);
-
-  setTimeout(() => {
-    if (
-      !outbound ||
-      !passengers ||
-      !passengers.length ||
-      !contact ||
-      !payment
-    ) {
-      return res
-        .status(400)
-        .json({ error: "Missing required booking information." });
-    }
-    // special requests are optional but capped at 200 characters
-    if (specialRequests && specialRequests.trim().length > 200) {
-      return res
-        .status(400)
-        .json({ error: "Special requests must be 200 characters or fewer." });
-    }
-    // simulate a declined card for negative-path testing
-    if (
-      payment.cardNumber &&
-      payment.cardNumber.replace(/\s/g, "").endsWith("0000")
-    ) {
-      return res
-        .status(402)
-        .json({ error: "Payment declined. Please use a different card." });
-    }
-
-    const confirmationCode = randomConfirmationCode();
-    const total =
-      (outbound.price || 0) + (returnFlight ? returnFlight.price : 0);
-
-    const booking = {
-      confirmationCode,
-      bookedAt: new Date().toISOString(),
-      bookedBy: session ? session.email : "guest",
-      status: "confirmed",
-      outbound,
-      returnFlight: returnFlight || null,
-      passengers,
-      contact,
-      specialRequests: specialRequests || null,
-      total: total * passengers.length,
-      seatAssignment: null,
-      boardingGroup: null,
-    };
-
-    // Stamp the tier baggage benefit so the confirmation page can show it.
-    // Only applies to economy fares (premium/business already include a bag).
-    const user = session ? findUserByEmail(session.email) : null;
-    const bags = outbound.cabin === "economy" ? tierCheckedBags(user) : 0;
-    if (bags > 0) {
-      booking.tierBenefit = { bags, tier: user.tier };
-    }
-
-    // guest bookings aren't tied to an account, so there's nothing to save them against
-    if (session) {
-      const existing = bookingsByEmail.get(session.email) || [];
-      existing.unshift(booking);
-      bookingsByEmail.set(session.email, existing);
-    }
-
-    res.json(booking);
-  }, delay);
-});
-
-app.get("/api/bookings", (req, res) => {
-  const session = requireSessionOr401(req, res);
-  if (!session) return;
-  const bookings = bookingsByEmail.get(session.email) || [];
-  res.json({ bookings });
-});
-
-app.post("/api/bookings/:code/checkin", (req, res) => {
-  const session = requireSessionOr401(req, res);
-  if (!session) return;
-
-  const bookings = bookingsByEmail.get(session.email) || [];
-  const booking = bookings.find((b) => b.confirmationCode === req.params.code);
-  if (!booking) return res.status(404).json({ error: "Booking not found." });
-  if (booking.status === "cancelled") {
-    return res.status(409).json({
-      error: "This booking has been cancelled and cannot be checked in.",
-    });
-  }
-  if (booking.status === "checked-in") {
-    return res
-      .status(409)
-      .json({ error: "This booking is already checked in." });
-  }
-
-  const row = 3 + Math.floor(Math.random() * 30);
-  const seatLetter = "ABCDEF"[Math.floor(Math.random() * 6)];
-  booking.status = "checked-in";
-  booking.seatAssignment = `${row}${seatLetter}`;
-  booking.boardingGroup = String(1 + Math.floor(Math.random() * 5));
-
-  setTimeout(() => res.json(booking), 500 + Math.random() * 300);
-});
-
-app.post("/api/bookings/:code/cancel", (req, res) => {
-  const session = requireSessionOr401(req, res);
-  if (!session) return;
-
-  const bookings = bookingsByEmail.get(session.email) || [];
-  const booking = bookings.find((b) => b.confirmationCode === req.params.code);
-  if (!booking) return res.status(404).json({ error: "Booking not found." });
-  if (booking.status === "cancelled") {
-    return res
-      .status(409)
-      .json({ error: "This booking is already cancelled." });
-  }
-
-  booking.status = "cancelled";
-  booking.seatAssignment = null;
-  booking.boardingGroup = null;
-
-  setTimeout(() => res.json(booking), 500 + Math.random() * 300);
-});
-
-const PORT = process.env.PORT || 4000;
-app.listen(PORT, () => {
-  console.log(`MockJet demo running at http://localhost:${PORT}`);
-});
+export { airports, USERS, bookingsByEmail, generateFlights, tierCheckedBags };

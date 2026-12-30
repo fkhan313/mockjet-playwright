@@ -183,3 +183,4 @@ class FlightCard extends HTMLElement {
 }
 
 customElements.define("flight-card", FlightCard);
+

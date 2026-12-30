@@ -153,3 +153,4 @@ document.addEventListener("DOMContentLoaded", () => {
     showToast(`Itinerary sent to ${booking.contact.email}`, "email-toast");
   });
 });
+
